@@ -65,6 +65,7 @@ Pass input fields in the method's input and path fields separately in `path`. Pu
 | `evaluations()` | `GET /v1/evaluations` | — | — | `operations:general` |
 | `evaluate()` | `POST /v1/evaluations` | — | Required | `operations:general` |
 | `evaluation_filters()` | `GET /v1/evaluation-filters` | — | — | `operations:general` |
+| `skipped_evaluations()` | `GET /v1/skipped-evaluations` | — | — | `operations:general` |
 | `get_evaluation()` | `GET /v1/evaluations/{id}` | id | — | `operations:general` |
 | `evaluation_graph()` | `GET /v1/evaluations/{id}/graph` | id | — | `operations:general` |
 | `evaluation_evidence()` | `GET /v1/evaluations/{id}/evidence` | id | — | `operations:general` |
@@ -152,6 +153,8 @@ Pass input fields in the method's input and path fields separately in `path`. Pu
 | `usage()` | `GET /v1/billing/usage` | — | — | `operations:general` |
 | `credit_history()` | `GET /v1/billing/credit-history` | — | — | `operations:general` |
 | `daily_usage()` | `GET /v1/billing/daily-usage` | — | — | `operations:general` |
+| `get_referral_link()` | `GET /v1/billing/referral-link` | — | — | `operations:general` |
+| `list_referrals()` | `GET /v1/billing/referrals` | — | — | `operations:general` |
 | `enterprise_plans()` | `GET /v1/billing/enterprise-plans` | — | — | `operations:general` |
 | `preview_enterprise_plan_code()` | `POST /v1/billing/enterprise-plan-codes/preview` | — | — | `operations:general` |
 | `upcoming_charge()` | `GET /v1/billing/upcoming-charge` | — | — | `operations:general` |
@@ -161,9 +164,9 @@ Pass input fields in the method's input and path fields separately in `path`. Pu
 | `update_billing_details()` | `PUT /v1/billing/details` | — | Required | `operations:configuration` |
 | `get_payment()` | `GET /v1/billing/payments/{id}` | id | — | `operations:general` |
 | `quote_plan_change()` | `POST /v1/billing/quotes` | — | — | `operations:general` |
-| `set_low_credit_alert()` | `PUT /v1/billing/low-credit-alert` | — | Required | `operations:configuration` |
 | `choose_what_stays_active()` | `POST /v1/billing/over-limit` | — | Required | `operations:configuration` |
 | `set_auto_reload()` | `PUT /v1/billing/auto-reload` | — | Required | `operations:management` |
+| `change_currency()` | `POST /v1/billing/currency` | — | Required | `operations:management` |
 | `buy_credits()` | `POST /v1/billing/credit-purchases` | — | Required | `operations:management` |
 | `retry_credit_purchase()` | `POST /v1/billing/credit-purchases/{id}/retry` | id | Required | `operations:management` |
 | `confirm_plan_change()` | `POST /v1/billing/quotes/{id}/confirm` | id | Required | `operations:management` |

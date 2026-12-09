@@ -10,7 +10,13 @@
     "timeout_ms": 5000,
     "input": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "currency": {
+          "description": "The currency to show prices in, such as GBP. Leave it out for USD.",
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
+        }
+      },
       "required": []
     },
     "response": {
@@ -23,7 +29,14 @@
         },
         "currency": {
           "type": "string",
-          "const": "USD"
+          "pattern": "^[A-Z]{3}$"
+        },
+        "currencies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
         },
         "credits_per_evaluation": {
           "type": "integer",
@@ -58,7 +71,7 @@
                       {
                         "type": "object",
                         "properties": {
-                          "amount_cents": {
+                          "amount": {
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
@@ -70,7 +83,7 @@
                           }
                         },
                         "required": [
-                          "amount_cents",
+                          "amount",
                           "credits"
                         ],
                         "additionalProperties": true
@@ -85,7 +98,7 @@
                       {
                         "type": "object",
                         "properties": {
-                          "amount_cents": {
+                          "amount": {
                             "type": "integer",
                             "minimum": -9007199254740991,
                             "maximum": 9007199254740991
@@ -97,7 +110,7 @@
                           }
                         },
                         "required": [
-                          "amount_cents",
+                          "amount",
                           "credits"
                         ],
                         "additionalProperties": true
@@ -181,12 +194,11 @@
         "credit_packs": {
           "type": "object",
           "properties": {
-            "credits_per_dollar": {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
+            "credits_per_unit": {
+              "type": "number",
+              "description": "The credits one whole unit of the currency buys. It can be below 1 and have decimals."
             },
-            "amounts": {
+            "pack_amounts": {
               "type": "array",
               "items": {
                 "type": "integer",
@@ -194,12 +206,12 @@
                 "maximum": 9007199254740991
               }
             },
-            "custom_amount_step": {
+            "amount_step": {
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
             },
-            "custom_amount_max": {
+            "amount_max": {
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
@@ -211,10 +223,10 @@
             }
           },
           "required": [
-            "credits_per_dollar",
-            "amounts",
-            "custom_amount_step",
-            "custom_amount_max",
+            "credits_per_unit",
+            "pack_amounts",
+            "amount_step",
+            "amount_max",
             "first_purchase_multiplier"
           ],
           "additionalProperties": true
@@ -290,6 +302,7 @@
       "required": [
         "object",
         "currency",
+        "currencies",
         "credits_per_evaluation",
         "plans",
         "credit_packs",
@@ -331,10 +344,15 @@
           ]
         },
         "amount": {
-          "description": "The credit pack's amount in US dollars, for Builder.",
+          "description": "A credit pack's amount in the currency's smallest unit: 5000 is 50.00. Required for Builder. With Pro or Scale, it adds a pack bought with the plan.",
           "type": "integer",
           "exclusiveMinimum": 0,
           "maximum": 9007199254740991
+        },
+        "currency": {
+          "description": "The currency to price in, such as GBP. Leave it out for USD.",
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
         }
       },
       "required": [
@@ -373,9 +391,16 @@
         },
         "currency": {
           "type": "string",
-          "const": "USD"
+          "pattern": "^[A-Z]{3}$"
         },
-        "amount_cents": {
+        "currencies": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "amount": {
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
@@ -394,6 +419,76 @@
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
+        },
+        "breakdown": {
+          "type": "object",
+          "properties": {
+            "plan": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "credits": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "credits"
+                  ],
+                  "additionalProperties": true
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "credit_pack": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "credits": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "bonus_credits": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "credits",
+                    "bonus_credits"
+                  ],
+                  "additionalProperties": true
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "plan",
+            "credit_pack"
+          ],
+          "additionalProperties": true
         }
       },
       "required": [
@@ -401,10 +496,12 @@
         "plan",
         "interval",
         "currency",
-        "amount_cents",
+        "currencies",
+        "amount",
         "credits",
         "bonus_credits",
-        "total_credits"
+        "total_credits",
+        "breakdown"
       ],
       "additionalProperties": true
     }
@@ -422,11 +519,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 100,
+          "description": "How many to return, from 1 to 100. The default is 100.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -516,6 +615,7 @@
         },
         "limit": {
           "default": 10,
+          "description": "How many to return, from 1 to 25. The default is 10.",
           "type": "integer",
           "minimum": 1,
           "maximum": 25
@@ -662,11 +762,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 100,
+          "description": "How many to return, from 1 to 100. The default is 100.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -756,6 +858,7 @@
         },
         "limit": {
           "default": 10,
+          "description": "How many to return, from 1 to 25. The default is 10.",
           "type": "integer",
           "minimum": 1,
           "maximum": 25
@@ -900,7 +1003,38 @@
     "timeout_ms": 5000,
     "input": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "tag": {
+          "description": "Only the operations in this group, such as benefits, policies or evaluations.",
+          "type": "string",
+          "enum": [
+            "workspace",
+            "credentials",
+            "members",
+            "evaluations",
+            "benefits",
+            "policies",
+            "identifiers",
+            "transfer",
+            "deletion",
+            "monitoring",
+            "browser",
+            "webhooks",
+            "observation",
+            "public",
+            "billing",
+            "account",
+            "support"
+          ]
+        },
+        "path": {
+          "description": "Only the operations whose path starts with this, such as /v1/benefits.",
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200,
+          "pattern": "^\\/[\\x21-\\x7e]*$"
+        }
+      },
       "required": []
     },
     "response": {
@@ -1695,11 +1829,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 100,
+          "description": "How many to return, from 1 to 100. The default is 100.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -1931,6 +2067,70 @@
           ],
           "additionalProperties": true
         },
+        "python": {
+          "type": "object",
+          "properties": {
+            "package": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "package",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "go": {
+          "type": "object",
+          "properties": {
+            "package": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "package",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "php": {
+          "type": "object",
+          "properties": {
+            "package": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "package",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "ruby": {
+          "type": "object",
+          "properties": {
+            "package": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "package",
+            "version"
+          ],
+          "additionalProperties": true
+        },
         "browser_script": {
           "type": "object",
           "properties": {
@@ -1975,6 +2175,10 @@
         "object",
         "api",
         "npm",
+        "python",
+        "go",
+        "php",
+        "ruby",
         "browser_script",
         "skill"
       ],
@@ -2121,8 +2325,8 @@
         "name": {
           "type": "string",
           "minLength": 2,
-          "maxLength": 30,
-          "description": "Your name, 2 to 30 characters."
+          "maxLength": 80,
+          "description": "Your name, 2 to 80 characters."
         },
         "email": {
           "type": "string",
@@ -2131,17 +2335,75 @@
           "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$",
           "description": "Where AbuseZero's team replies."
         },
-        "message": {
+        "company": {
+          "description": "Your company's name.",
           "type": "string",
-          "minLength": 10,
-          "maxLength": 380,
-          "description": "What you'd like to discuss, 10 to 380 characters."
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "website": {
+          "description": "Your company's website.",
+          "type": "string",
+          "maxLength": 200
+        },
+        "role": {
+          "description": "Your role: founder, engineering, product, trust_and_safety, finance_or_operations or other.",
+          "type": "string",
+          "enum": [
+            "founder",
+            "engineering",
+            "product",
+            "trust_and_safety",
+            "finance_or_operations",
+            "other"
+          ]
+        },
+        "monthly_claims": {
+          "description": "How many claims a month you'd evaluate: under_100k, 100k_to_1m, 1m_to_10m or over_10m.",
+          "type": "string",
+          "enum": [
+            "under_100k",
+            "100k_to_1m",
+            "1m_to_10m",
+            "over_10m"
+          ]
+        },
+        "needs": {
+          "description": "What you need: custom_volume, rate_limits_and_retention, sso, sla, contract_and_invoicing, custom_integrations or success_manager.",
+          "maxItems": 7,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "custom_volume",
+              "rate_limits_and_retention",
+              "sso",
+              "sla",
+              "contract_and_invoicing",
+              "custom_integrations",
+              "success_manager"
+            ]
+          }
+        },
+        "timeline": {
+          "description": "When you want to start: immediately, this_quarter, three_to_six_months or exploring.",
+          "type": "string",
+          "enum": [
+            "immediately",
+            "this_quarter",
+            "three_to_six_months",
+            "exploring"
+          ]
+        },
+        "message": {
+          "description": "Anything else you'd like to discuss, up to 2,000 characters.",
+          "type": "string",
+          "maxLength": 2000
         }
       },
       "required": [
         "name",
-        "email",
-        "message"
+        "email"
       ],
       "additionalProperties": false
     },
@@ -2288,11 +2550,11 @@
             "year"
           ]
         },
-        "credit_pack_dollars": {
-          "description": "Builder only: the credit pack's amount in US dollars. Leave it out to use AbuseZero's default pack.",
+        "credit_pack_amount": {
+          "description": "Builder only: the credit pack's amount in US cents, so 5000 is $50.00. The person's screen suggests a currency from where they are, with the same credits, and they can change it. Leave it out to use AbuseZero's default pack.",
           "type": "integer",
           "exclusiveMinimum": 0,
-          "maximum": 999999
+          "maximum": 99999999
         }
       },
       "required": [
@@ -2346,7 +2608,11 @@
             }
           ]
         },
-        "credit_pack_dollars": {
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "credit_pack_amount": {
           "anyOf": [
             {
               "type": "integer",
@@ -2358,7 +2624,7 @@
             }
           ]
         },
-        "amount_cents": {
+        "amount": {
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
@@ -2373,8 +2639,9 @@
         "workspace_name",
         "plan",
         "interval",
-        "credit_pack_dollars",
-        "amount_cents"
+        "currency",
+        "credit_pack_amount",
+        "amount"
       ],
       "additionalProperties": true
     }
@@ -2783,11 +3050,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -3644,11 +3913,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -4057,11 +4328,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -4277,11 +4550,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -4430,7 +4705,8 @@
               "reveal",
               "export",
               "delete"
-            ]
+            ],
+            "description": "manage: integrations, lists and imports. publish: policies and benefits. keys: create and revoke keys. reveal: personal identifiers. export: data exports. delete: matching history."
           }
         }
       },
@@ -4576,11 +4852,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -4974,7 +5252,8 @@
         },
         "id": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "A 20-digit ID, as a string."
         },
         "name": {
           "type": "string"
@@ -5171,7 +5450,8 @@
         },
         "id": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "A 20-digit ID, as a string."
         },
         "name": {
           "type": "string"
@@ -5364,7 +5644,8 @@
         },
         "id": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "A 20-digit ID, as a string."
         },
         "name": {
           "type": "string"
@@ -5564,7 +5845,8 @@
         },
         "id": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "A 20-digit ID, as a string."
         },
         "name": {
           "type": "string"
@@ -5971,7 +6253,8 @@
         },
         "workspace": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "A 20-digit ID, as a string."
         }
       },
       "required": [
@@ -5994,16 +6277,19 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
         },
         "result": {
+          "description": "Only evaluations with this result.",
           "type": "string",
           "enum": [
             "allow",
@@ -6012,9 +6298,11 @@
         },
         "benefit": {
           "type": "string",
-          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "description": "The benefit's key, such as signup_credits: lowercase letters, numbers and underscores. Not the benefit's 20-digit ID."
         },
         "query": {
+          "description": "Only evaluations with this claim ID, user ID or email address.",
           "type": "string",
           "maxLength": 254
         },
@@ -6322,7 +6610,8 @@
             },
             "id": {
               "type": "string",
-              "pattern": "^[1-9][0-9]{19}$"
+              "pattern": "^[1-9][0-9]{19}$",
+              "description": "A 20-digit ID, as a string."
             },
             "result": {
               "type": "string",
@@ -6543,6 +6832,122 @@
       "additionalProperties": true
     }
   },
+  "skipped-evaluations.list": {
+    "id": "skipped-evaluations.list",
+    "method": "GET",
+    "path": "/v1/skipped-evaluations",
+    "paths": [],
+    "public": false,
+    "mutation": false,
+    "scope": "operations:general",
+    "timeout_ms": 5000,
+    "input": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
+          "type": "string",
+          "maxLength": 2048
+        },
+        "limit": {
+          "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "benefit": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "description": "The benefit's key, such as signup_credits: lowercase letters, numbers and underscores. Not the benefit's 20-digit ID."
+        },
+        "reason": {
+          "description": "Only skipped evaluations with this reason.",
+          "type": "string",
+          "enum": [
+            "billing_overdue",
+            "service_inactive",
+            "insufficient_credits",
+            "benefit_paused"
+          ]
+        },
+        "days": {
+          "default": 7,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90,
+          "description": "Date range in days, from 1 to 90."
+        }
+      },
+      "required": []
+    },
+    "response": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "object": {
+          "type": "string",
+          "const": "list"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "object": {
+                "type": "string",
+                "const": "skipped_evaluation"
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{19}$",
+                "description": "A 20-digit ID, as a string."
+              },
+              "benefit": {
+                "type": "string"
+              },
+              "claim_id": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "billing_overdue",
+                  "service_inactive",
+                  "insufficient_credits",
+                  "benefit_paused"
+                ]
+              },
+              "created_at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "object",
+              "id",
+              "benefit",
+              "claim_id",
+              "reason",
+              "created_at"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "object",
+        "data",
+        "next_cursor"
+      ],
+      "additionalProperties": true
+    }
+  },
   "evaluations.get": {
     "id": "evaluations.get",
     "method": "GET",
@@ -6575,7 +6980,8 @@
         },
         "id": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "A 20-digit ID, as a string."
         },
         "benefit": {
           "type": [
@@ -6801,7 +7207,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "pattern": "^[1-9][0-9]{19}$"
+                  "pattern": "^[1-9][0-9]{19}$",
+                  "description": "A 20-digit ID, as a string."
                 },
                 {
                   "type": "null"
@@ -6830,7 +7237,8 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "pattern": "^[1-9][0-9]{19}$"
+                      "pattern": "^[1-9][0-9]{19}$",
+                      "description": "A 20-digit ID, as a string."
                     },
                     {
                       "type": "null"
@@ -6959,7 +7367,8 @@
         },
         "id": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "A 20-digit ID, as a string."
         },
         "benefit": {
           "type": [
@@ -7216,7 +7625,8 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "pattern": "^[1-9][0-9]{19}$"
+                  "pattern": "^[1-9][0-9]{19}$",
+                  "description": "A 20-digit ID, as a string."
                 },
                 {
                   "type": "null"
@@ -7245,7 +7655,8 @@
                   "anyOf": [
                     {
                       "type": "string",
-                      "pattern": "^[1-9][0-9]{19}$"
+                      "pattern": "^[1-9][0-9]{19}$",
+                      "description": "A 20-digit ID, as a string."
                     },
                     {
                       "type": "null"
@@ -7368,11 +7779,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -7959,12 +8372,14 @@
       "properties": {
         "benefit_id": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "The benefit's 20-digit ID."
         },
         "policy_key": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 64
+          "maxLength": 64,
+          "description": "The policy's key: lenient, balanced or strict for a protection level, or a custom policy's own key. Not the policy's 20-digit ID."
         }
       },
       "required": [
@@ -8002,12 +8417,14 @@
       "properties": {
         "benefit_id": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "The benefit's 20-digit ID."
         },
         "policy_key": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 64
+          "maxLength": 64,
+          "description": "The policy's key: lenient, balanced or strict for a protection level, or a custom policy's own key. Not the policy's 20-digit ID."
         }
       },
       "required": [
@@ -8043,11 +8460,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -8113,20 +8532,21 @@
         },
         "key": {
           "type": "string",
-          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "description": "The new benefit's key: lowercase letters, numbers and underscores, starting with a letter. It can't change later."
         },
         "config": {
           "type": "object",
           "properties": {
             "automation": {
               "default": "allow_safe_automation",
-              "description": "How the benefit treats automation and AI agents: allow_safe_automation, allow_verified_agents or deny_all_automation.",
               "type": "string",
               "enum": [
                 "allow_safe_automation",
                 "allow_verified_agents",
                 "deny_all_automation"
-              ]
+              ],
+              "description": "How the benefit treats automation and AI agents: allow_safe_automation, allow_verified_agents or deny_all_automation."
             },
             "outcome_tracking": {
               "default": "assume_granted",
@@ -8134,7 +8554,8 @@
               "enum": [
                 "assume_granted",
                 "report_outcome"
-              ]
+              ],
+              "description": "assume_granted counts an allowed claim as granted at once. report_outcome waits for you to report whether you granted it."
             },
             "missing_outcome_behavior": {
               "default": "hold_eligibility",
@@ -8142,7 +8563,8 @@
               "enum": [
                 "hold_eligibility",
                 "release_eligibility"
-              ]
+              ],
+              "description": "For report_outcome benefits, when no report arrives in time. hold_eligibility keeps counting the claim; release_eligibility stops counting it, so the user can claim again."
             },
             "eligibility": {
               "default": {
@@ -8208,7 +8630,8 @@
                   ],
                   "additionalProperties": false
                 }
-              ]
+              ],
+              "description": "How often one user may receive the benefit: once ever, once per calendar day, week or month in a time zone, or once per rolling window of 1 to 365 days. It can't change after the benefit is created."
             },
             "value": {
               "default": {
@@ -8391,7 +8814,8 @@
                 "amount",
                 "currency"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "description": "What one claim is worth to you, for reporting only."
             }
           },
           "required": [
@@ -8405,14 +8829,16 @@
         },
         "policy_key": {
           "type": "string",
-          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "description": "The policy's key: lenient, balanced or strict for a protection level, or a custom policy's own key. Not the policy's 20-digit ID."
         },
         "protection_mode": {
           "type": "string",
           "enum": [
             "protect",
             "observe"
-          ]
+          ],
+          "description": "protect returns the result the policy reaches. observe always returns allow and records the result the policy would have reached, so you can measure a policy before it affects anyone."
         }
       },
       "required": [
@@ -8501,38 +8927,35 @@
           "maxLength": 80
         },
         "config": {
+          "description": "Only the configuration fields to change. Fields you leave out keep their saved values. value is replaced whole. eligibility can't change: leave it out or send the current value.",
           "type": "object",
           "properties": {
             "automation": {
-              "default": "allow_safe_automation",
-              "description": "How the benefit treats automation and AI agents: allow_safe_automation, allow_verified_agents or deny_all_automation.",
               "type": "string",
               "enum": [
                 "allow_safe_automation",
                 "allow_verified_agents",
                 "deny_all_automation"
-              ]
+              ],
+              "description": "How the benefit treats automation and AI agents: allow_safe_automation, allow_verified_agents or deny_all_automation."
             },
             "outcome_tracking": {
-              "default": "assume_granted",
               "type": "string",
               "enum": [
                 "assume_granted",
                 "report_outcome"
-              ]
+              ],
+              "description": "assume_granted counts an allowed claim as granted at once. report_outcome waits for you to report whether you granted it."
             },
             "missing_outcome_behavior": {
-              "default": "hold_eligibility",
               "type": "string",
               "enum": [
                 "hold_eligibility",
                 "release_eligibility"
-              ]
+              ],
+              "description": "For report_outcome benefits, when no report arrives in time. hold_eligibility keeps counting the claim; release_eligibility stops counting it, so the user can claim again."
             },
             "eligibility": {
-              "default": {
-                "kind": "once"
-              },
               "oneOf": [
                 {
                   "type": "object",
@@ -8593,13 +9016,10 @@
                   ],
                   "additionalProperties": false
                 }
-              ]
+              ],
+              "description": "How often one user may receive the benefit: once ever, once per calendar day, week or month in a time zone, or once per rolling window of 1 to 365 days. It can't change after the benefit is created."
             },
             "value": {
-              "default": {
-                "amount": 0,
-                "currency": "USD"
-              },
               "type": "object",
               "properties": {
                 "amount": {
@@ -8776,38 +9196,34 @@
                 "amount",
                 "currency"
               ],
-              "additionalProperties": false
+              "additionalProperties": false,
+              "description": "What one claim is worth to you, for reporting only."
             }
           },
-          "required": [
-            "automation",
-            "outcome_tracking",
-            "missing_outcome_behavior",
-            "eligibility",
-            "value"
-          ],
           "additionalProperties": false
         },
         "policy_key": {
           "type": "string",
-          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "description": "The policy's key: lenient, balanced or strict for a protection level, or a custom policy's own key. Not the policy's 20-digit ID."
         },
         "protection_mode": {
           "type": "string",
           "enum": [
             "protect",
             "observe"
-          ]
+          ],
+          "description": "protect returns the result the policy reaches. observe always returns allow and records the result the policy would have reached, so you can measure a policy before it affects anyone."
         },
         "revision": {
           "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "The revision from your latest read. It keeps you from overwriting someone else's change."
         }
       },
       "required": [
         "name",
-        "config",
         "policy_key",
         "protection_mode",
         "revision"
@@ -8892,11 +9308,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -8962,7 +9380,8 @@
         },
         "key": {
           "type": "string",
-          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "description": "The new policy's key: lowercase letters, numbers and underscores, starting with a letter. It can't change later."
         },
         "definition": {
           "type": "object",
@@ -9292,13 +9711,14 @@
         },
         "revision": {
           "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "The revision from your latest read. It keeps you from overwriting someone else's change."
         },
         "restored_from": {
           "description": "The version whose definition this update restores, for the audit trail.",
           "type": "integer",
-          "exclusiveMinimum": 0,
+          "minimum": 1,
           "maximum": 9007199254740991
         }
       },
@@ -9484,7 +9904,8 @@
         },
         "key": {
           "type": "string",
-          "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "description": "The new policy's key: lowercase letters, numbers and underscores, starting with a letter. It can't change later."
         }
       },
       "required": [
@@ -9675,11 +10096,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -9749,7 +10172,8 @@
           "enum": [
             "allow",
             "block"
-          ]
+          ],
+          "description": "allow lets matching claims through; block denies them."
         },
         "type": {
           "type": "string",
@@ -9783,7 +10207,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{19}$"
+            "pattern": "^[1-9][0-9]{19}$",
+            "description": "A 20-digit ID, as a string."
           }
         },
         "reason": {
@@ -9951,6 +10376,7 @@
       "type": "object",
       "properties": {
         "kind": {
+          "description": "allow or block: the list the entry belongs to.",
           "type": "string",
           "enum": [
             "allow",
@@ -9963,7 +10389,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{19}$"
+            "pattern": "^[1-9][0-9]{19}$",
+            "description": "A 20-digit ID, as a string."
           }
         },
         "reason": {
@@ -10080,7 +10507,8 @@
                   },
                   "id": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{19}$"
+                    "pattern": "^[1-9][0-9]{19}$",
+                    "description": "A 20-digit ID, as a string."
                   },
                   "result": {
                     "anyOf": [
@@ -10186,7 +10614,8 @@
                   },
                   "id": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{19}$"
+                    "pattern": "^[1-9][0-9]{19}$",
+                    "description": "A 20-digit ID, as a string."
                   },
                   "key": {
                     "type": "string"
@@ -10217,7 +10646,8 @@
                   },
                   "id": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{19}$"
+                    "pattern": "^[1-9][0-9]{19}$",
+                    "description": "A 20-digit ID, as a string."
                   },
                   "key": {
                     "type": "string"
@@ -10248,7 +10678,8 @@
                   },
                   "id": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{19}$"
+                    "pattern": "^[1-9][0-9]{19}$",
+                    "description": "A 20-digit ID, as a string."
                   },
                   "key": {
                     "type": "string"
@@ -10279,7 +10710,8 @@
                   },
                   "id": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{19}$"
+                    "pattern": "^[1-9][0-9]{19}$",
+                    "description": "A 20-digit ID, as a string."
                   },
                   "list": {
                     "type": "string",
@@ -10314,7 +10746,8 @@
                   },
                   "id": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{19}$"
+                    "pattern": "^[1-9][0-9]{19}$",
+                    "description": "A 20-digit ID, as a string."
                   },
                   "name": {
                     "type": "string"
@@ -10341,7 +10774,8 @@
                   },
                   "id": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{19}$"
+                    "pattern": "^[1-9][0-9]{19}$",
+                    "description": "A 20-digit ID, as a string."
                   },
                   "url": {
                     "type": "string"
@@ -10368,7 +10802,8 @@
                   },
                   "id": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{19}$"
+                    "pattern": "^[1-9][0-9]{19}$",
+                    "description": "A 20-digit ID, as a string."
                   },
                   "email": {
                     "type": "string"
@@ -10395,7 +10830,8 @@
                   },
                   "id": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{19}$"
+                    "pattern": "^[1-9][0-9]{19}$",
+                    "description": "A 20-digit ID, as a string."
                   },
                   "file_name": {
                     "type": [
@@ -10425,7 +10861,8 @@
                   },
                   "id": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{19}$"
+                    "pattern": "^[1-9][0-9]{19}$",
+                    "description": "A 20-digit ID, as a string."
                   },
                   "key": {
                     "type": "string"
@@ -10464,11 +10901,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -10664,11 +11103,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -11000,11 +11441,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -11249,7 +11692,8 @@
         },
         "import": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "A 20-digit ID, as a string."
         },
         "row": {
           "type": "integer",
@@ -11348,11 +11792,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -12100,11 +12546,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -12474,7 +12922,8 @@
               },
               "id": {
                 "type": "string",
-                "pattern": "^[1-9][0-9]{19}$"
+                "pattern": "^[1-9][0-9]{19}$",
+                "description": "A 20-digit ID, as a string."
               },
               "benefit": {
                 "type": "string"
@@ -12797,7 +13246,7 @@
           ]
         },
         "benefit": {
-          "description": "A benefit key, to read one benefit only.",
+          "description": "A benefit's key, not its ID, to read one benefit only.",
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]{0,63}$"
         }
@@ -12910,7 +13359,7 @@
           "description": "Date range in days, from 1 to 90."
         },
         "benefit": {
-          "description": "A benefit key, to read one benefit only.",
+          "description": "A benefit's key, not its ID, to read one benefit only.",
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]{0,63}$"
         }
@@ -12992,16 +13441,19 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
         },
         "status": {
+          "description": "Only requests whose status is in this class: 2xx, 4xx or 5xx.",
           "type": "string",
           "enum": [
             "2xx",
@@ -13010,6 +13462,7 @@
           ]
         },
         "key_id": {
+          "description": "Only requests made with this API key's 20-digit ID.",
           "type": "string",
           "pattern": "^[1-9][0-9]{19}$"
         }
@@ -13103,11 +13556,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -13213,7 +13668,8 @@
         },
         "workspace": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "A 20-digit ID, as a string."
         },
         "plan": {
           "type": "object",
@@ -13645,6 +14101,7 @@
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -13678,7 +14135,8 @@
               },
               "id": {
                 "type": "string",
-                "pattern": "^[1-9][0-9]{19}$"
+                "pattern": "^[1-9][0-9]{19}$",
+                "description": "A 20-digit ID, as a string."
               },
               "type": {
                 "type": "string"
@@ -13695,7 +14153,8 @@
               },
               "workspace": {
                 "type": "string",
-                "pattern": "^[1-9][0-9]{19}$"
+                "pattern": "^[1-9][0-9]{19}$",
+                "description": "A 20-digit ID, as a string."
               },
               "test": {
                 "type": "boolean",
@@ -13932,7 +14391,8 @@
                       },
                       "id": {
                         "type": "string",
-                        "pattern": "^[1-9][0-9]{19}$"
+                        "pattern": "^[1-9][0-9]{19}$",
+                        "description": "A 20-digit ID, as a string."
                       },
                       "status": {
                         "type": "string",
@@ -13955,7 +14415,8 @@
                       },
                       "id": {
                         "type": "string",
-                        "pattern": "^[1-9][0-9]{19}$"
+                        "pattern": "^[1-9][0-9]{19}$",
+                        "description": "A 20-digit ID, as a string."
                       },
                       "name": {
                         "type": "string"
@@ -13999,7 +14460,8 @@
                       },
                       "id": {
                         "type": "string",
-                        "pattern": "^[1-9][0-9]{19}$"
+                        "pattern": "^[1-9][0-9]{19}$",
+                        "description": "A 20-digit ID, as a string."
                       },
                       "name": {
                         "type": "string"
@@ -14043,7 +14505,8 @@
                       },
                       "id": {
                         "type": "string",
-                        "pattern": "^[1-9][0-9]{19}$"
+                        "pattern": "^[1-9][0-9]{19}$",
+                        "description": "A 20-digit ID, as a string."
                       },
                       "name": {
                         "type": [
@@ -14098,7 +14561,8 @@
                             "properties": {
                               "id": {
                                 "type": "string",
-                                "pattern": "^[1-9][0-9]{19}$"
+                                "pattern": "^[1-9][0-9]{19}$",
+                                "description": "A 20-digit ID, as a string."
                               },
                               "name": {
                                 "type": [
@@ -14125,7 +14589,8 @@
                             "properties": {
                               "id": {
                                 "type": "string",
-                                "pattern": "^[1-9][0-9]{19}$"
+                                "pattern": "^[1-9][0-9]{19}$",
+                                "description": "A 20-digit ID, as a string."
                               },
                               "name": {
                                 "type": [
@@ -14443,12 +14908,14 @@
             "type": "string",
             "maxLength": 256,
             "format": "uri"
-          }
+          },
+          "description": "Every HTTPS site to list. It replaces the whole list."
         },
         "revision": {
           "type": "integer",
-          "exclusiveMinimum": 0,
-          "maximum": 9007199254740991
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "The revision from your latest read. It keeps you from overwriting someone else's change."
         }
       },
       "required": [
@@ -14711,11 +15178,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -14816,7 +15285,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{19}$"
+            "pattern": "^[1-9][0-9]{19}$",
+            "description": "A 20-digit ID, as a string."
           },
           "description": "Benefit IDs the endpoint is limited to. Empty means every benefit."
         },
@@ -14916,6 +15386,9 @@
             "string",
             "null"
           ]
+        },
+        "secret": {
+          "type": "string"
         }
       },
       "required": [
@@ -14931,7 +15404,8 @@
         "last_success_at",
         "revision",
         "created_at",
-        "updated_at"
+        "updated_at",
+        "secret"
       ],
       "additionalProperties": true
     }
@@ -14995,9 +15469,9 @@
       "properties": {
         "revision": {
           "type": "integer",
-          "exclusiveMinimum": 0,
+          "minimum": 1,
           "maximum": 9007199254740991,
-          "description": "The endpoint's current revision."
+          "description": "The revision from your latest read. It keeps you from overwriting someone else's change."
         },
         "url": {
           "type": "string",
@@ -15040,7 +15514,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^[1-9][0-9]{19}$"
+            "pattern": "^[1-9][0-9]{19}$",
+            "description": "A 20-digit ID, as a string."
           },
           "description": "Benefit IDs the endpoint is limited to. Empty means every benefit."
         },
@@ -15766,18 +16241,21 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
         },
         "endpoint_id": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "A 20-digit ID, as a string."
         },
         "status": {
           "type": "string",
@@ -15816,7 +16294,8 @@
         },
         "event_id": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "A 20-digit ID, as a string."
         }
       },
       "required": []
@@ -15986,6 +16465,17 @@
                 "month",
                 "year"
               ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
             },
             {
               "type": "null"
@@ -16197,6 +16687,7 @@
         "plan",
         "name",
         "interval",
+        "currency",
         "subscribed",
         "renews_at",
         "ends_at",
@@ -16470,9 +16961,6 @@
             "enabled": {
               "type": "boolean"
             },
-            "capped": {
-              "type": "boolean"
-            },
             "threshold": {
               "anyOf": [
                 {
@@ -16485,7 +16973,7 @@
                 }
               ]
             },
-            "amount_dollars": {
+            "amount": {
               "anyOf": [
                 {
                   "type": "integer",
@@ -16497,7 +16985,18 @@
                 }
               ]
             },
-            "monthly_cap_dollars": {
+            "currency": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "credits_per_reload": {
               "anyOf": [
                 {
                   "type": "integer",
@@ -16507,15 +17006,16 @@
                 {
                   "type": "null"
                 }
-              ]
+              ],
+              "description": "Credits each reload adds."
             }
           },
           "required": [
             "enabled",
-            "capped",
             "threshold",
-            "amount_dollars",
-            "monthly_cap_dollars"
+            "amount",
+            "currency",
+            "credits_per_reload"
           ],
           "additionalProperties": true
         }
@@ -16542,6 +17042,7 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
@@ -16557,6 +17058,7 @@
             "purchase",
             "first_purchase_bonus",
             "survey_credits",
+            "referral_bonus",
             "yearly_conversion",
             "expired",
             "ended",
@@ -16564,7 +17066,8 @@
             "enterprise_plan_removed",
             "refund",
             "dispute",
-            "adjustment"
+            "adjustment",
+            "bonus"
           ]
         },
         "direction": {
@@ -16645,6 +17148,7 @@
                   "purchase",
                   "first_purchase_bonus",
                   "survey_credits",
+                  "referral_bonus",
                   "yearly_conversion",
                   "expired",
                   "ended",
@@ -16652,7 +17156,8 @@
                   "enterprise_plan_removed",
                   "refund",
                   "dispute",
-                  "adjustment"
+                  "adjustment",
+                  "bonus"
                 ]
               },
               "sources": {
@@ -16666,6 +17171,7 @@
                     "purchased",
                     "bonus",
                     "survey",
+                    "referral",
                     "converted",
                     "adjustment",
                     "negative_balance"
@@ -16795,6 +17301,160 @@
         "object",
         "time_zone",
         "days"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "billing.referral_link": {
+    "id": "billing.referral_link",
+    "method": "GET",
+    "path": "/v1/billing/referral-link",
+    "paths": [],
+    "public": false,
+    "mutation": false,
+    "scope": "operations:general",
+    "timeout_ms": 5000,
+    "input": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    },
+    "response": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "object": {
+          "type": "string",
+          "const": "referral_link"
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "object",
+        "url"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "billing.referrals": {
+    "id": "billing.referrals",
+    "method": "GET",
+    "path": "/v1/billing/referrals",
+    "paths": [],
+    "public": false,
+    "mutation": false,
+    "scope": "operations:general",
+    "timeout_ms": 5000,
+    "input": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
+          "type": "string",
+          "maxLength": 2048
+        },
+        "limit": {
+          "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": []
+    },
+    "response": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "object": {
+          "type": "string",
+          "const": "list"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "object": {
+                "type": "string",
+                "const": "referral"
+              },
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "email": {
+                "type": "string"
+              },
+              "signed_up_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "signed_up",
+                  "on_hold",
+                  "earned",
+                  "not_qualified",
+                  "not_added",
+                  "taken_back"
+                ]
+              },
+              "bonus_credits": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "object",
+              "id",
+              "email",
+              "signed_up_at",
+              "status",
+              "bonus_credits"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "earned_credits": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        "owed_credits": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "object",
+        "data",
+        "next_cursor",
+        "earned_credits",
+        "owed_credits"
       ],
       "additionalProperties": true
     }
@@ -17246,10 +17906,14 @@
                 "type": "string",
                 "const": "plan"
               },
-              "amount_cents": {
+              "amount": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
               },
               "at": {
                 "type": [
@@ -17270,7 +17934,8 @@
             "required": [
               "object",
               "kind",
-              "amount_cents",
+              "amount",
+              "currency",
               "at",
               "payment_method",
               "discounted"
@@ -17306,6 +17971,7 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         }
@@ -17382,22 +18048,26 @@
                   }
                 ]
               },
-              "total_cents": {
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
+              },
+              "total": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
-              "paid_cents": {
+              "amount_paid": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
-              "due_cents": {
+              "amount_due": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
-              "refunded_cents": {
+              "amount_refunded": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
@@ -17419,10 +18089,11 @@
               "status",
               "description",
               "period",
-              "total_cents",
-              "paid_cents",
-              "due_cents",
-              "refunded_cents",
+              "currency",
+              "total",
+              "amount_paid",
+              "amount_due",
+              "amount_refunded",
               "payable",
               "url"
             ],
@@ -17435,12 +18106,23 @@
             "null"
           ]
         },
-        "outstanding_cents": {
+        "amount_outstanding": {
           "anyOf": [
             {
               "type": "integer",
               "minimum": -9007199254740991,
               "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
             },
             {
               "type": "null"
@@ -17452,7 +18134,8 @@
         "object",
         "data",
         "next_cursor",
-        "outstanding_cents"
+        "amount_outstanding",
+        "currency"
       ],
       "additionalProperties": true
     }
@@ -17499,7 +18182,8 @@
                 "enum": [
                   "card",
                   "bank_account",
-                  "link"
+                  "link",
+                  "upi"
                 ]
               },
               "brand": {
@@ -18004,7 +18688,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Bonus credits included, if any."
         },
         "scheduled": {
           "type": "boolean"
@@ -18065,6 +18750,11 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 64
+        },
+        "currency": {
+          "description": "The workspace's currency, such as GBP. Leave it out to use the workspace's currency, or USD before its first payment. Once the workspace has a currency, another one returns CURRENCY_MISMATCH.",
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
         }
       },
       "required": [
@@ -18127,12 +18817,16 @@
         "confirmable": {
           "type": "boolean"
         },
-        "charge_now_cents": {
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "amount_due_now": {
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
         },
-        "renewal_cents": {
+        "renewal_amount": {
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
@@ -18159,7 +18853,7 @@
             {
               "type": "object",
               "properties": {
-                "amount_cents": {
+                "amount": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
@@ -18175,7 +18869,7 @@
                 }
               },
               "required": [
-                "amount_cents",
+                "amount",
                 "at",
                 "discounted"
               ],
@@ -18194,12 +18888,12 @@
                 "code": {
                   "type": "string"
                 },
-                "amount_cents": {
+                "amount": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
                 },
-                "full_cents": {
+                "full_amount": {
                   "type": "integer",
                   "minimum": -9007199254740991,
                   "maximum": 9007199254740991
@@ -18210,11 +18904,23 @@
               },
               "required": [
                 "code",
-                "amount_cents",
-                "full_cents",
+                "amount",
+                "full_amount",
                 "duration"
               ],
               "additionalProperties": true
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unused_time_credit": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
             },
             {
               "type": "null"
@@ -18230,73 +18936,15 @@
         "direction",
         "timing",
         "confirmable",
-        "charge_now_cents",
-        "renewal_cents",
+        "currency",
+        "amount_due_now",
+        "renewal_amount",
         "credits_now",
         "effective_at",
         "expires_at",
         "next_charge",
-        "promotion"
-      ],
-      "additionalProperties": true
-    }
-  },
-  "billing.low_credit_alert.update": {
-    "id": "billing.low_credit_alert.update",
-    "method": "PUT",
-    "path": "/v1/billing/low-credit-alert",
-    "paths": [],
-    "public": false,
-    "mutation": true,
-    "scope": "operations:configuration",
-    "timeout_ms": 5000,
-    "input": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "type": "object",
-      "properties": {
-        "credits": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 1000000000
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "Alert when available credits fall to this many. Send null to be alerted by your usage pace instead."
-        }
-      },
-      "required": [
-        "credits"
-      ],
-      "additionalProperties": false
-    },
-    "response": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "type": "object",
-      "properties": {
-        "object": {
-          "type": "string",
-          "const": "low_credit_alert"
-        },
-        "credits": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "object",
-        "credits"
+        "promotion",
+        "unused_time_credit"
       ],
       "additionalProperties": true
     }
@@ -18392,37 +19040,29 @@
           ],
           "description": "Reload when available credits fall below this many. Required when enabled is true."
         },
-        "amount_dollars": {
+        "amount": {
           "anyOf": [
             {
               "type": "integer",
               "minimum": 1,
-              "maximum": 999999
+              "maximum": 99999999
             },
             {
               "type": "null"
             }
           ],
-          "description": "How much each reload buys, in US dollars. Required when enabled is true."
+          "description": "How much each reload charges, in the currency's smallest unit: 5000 is 50.00. Required when enabled is true."
         },
-        "monthly_cap_dollars": {
-          "description": "The most auto-reload may spend in a UTC month, or null for no cap. Leave it out to keep the current cap.",
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "currency": {
+          "description": "The workspace's currency, such as GBP. Leave it out to use the workspace's currency, or USD before its first payment. Once the workspace has a currency, another one returns CURRENCY_MISMATCH.",
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
         }
       },
       "required": [
         "enabled",
         "threshold",
-        "amount_dollars"
+        "amount"
       ],
       "additionalProperties": false
     },
@@ -18437,9 +19077,6 @@
         "enabled": {
           "type": "boolean"
         },
-        "capped": {
-          "type": "boolean"
-        },
         "threshold": {
           "anyOf": [
             {
@@ -18452,7 +19089,7 @@
             }
           ]
         },
-        "amount_dollars": {
+        "amount": {
           "anyOf": [
             {
               "type": "integer",
@@ -18464,7 +19101,18 @@
             }
           ]
         },
-        "monthly_cap_dollars": {
+        "currency": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "credits_per_reload": {
           "anyOf": [
             {
               "type": "integer",
@@ -18474,22 +19122,61 @@
             {
               "type": "null"
             }
-          ]
-        },
-        "spent_this_month_dollars": {
-          "type": "integer",
-          "minimum": -9007199254740991,
-          "maximum": 9007199254740991
+          ],
+          "description": "Credits each reload adds."
         }
       },
       "required": [
         "object",
         "enabled",
-        "capped",
         "threshold",
-        "amount_dollars",
-        "monthly_cap_dollars",
-        "spent_this_month_dollars"
+        "amount",
+        "currency",
+        "credits_per_reload"
+      ],
+      "additionalProperties": true
+    }
+  },
+  "billing.currency.change": {
+    "id": "billing.currency.change",
+    "method": "POST",
+    "path": "/v1/billing/currency",
+    "paths": [],
+    "public": false,
+    "mutation": true,
+    "scope": "operations:management",
+    "timeout_ms": 5000,
+    "input": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$",
+          "description": "The currency to change to, such as GBP."
+        }
+      },
+      "required": [
+        "currency"
+      ],
+      "additionalProperties": false
+    },
+    "response": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "type": "object",
+      "properties": {
+        "object": {
+          "type": "string",
+          "const": "workspace_currency"
+        },
+        "currency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      },
+      "required": [
+        "object",
+        "currency"
       ],
       "additionalProperties": true
     }
@@ -18507,15 +19194,20 @@
       "$schema": "http://json-schema.org/draft-07/schema#",
       "type": "object",
       "properties": {
-        "amount_dollars": {
+        "amount": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 999999,
-          "description": "How much to spend, in US dollars."
+          "maximum": 99999999,
+          "description": "How much to spend, in the currency's smallest unit: 5000 is 50.00."
+        },
+        "currency": {
+          "description": "The workspace's currency, such as GBP. Leave it out to use the workspace's currency, or USD before its first payment. Once the workspace has a currency, another one returns CURRENCY_MISMATCH.",
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
         }
       },
       "required": [
-        "amount_dollars"
+        "amount"
       ],
       "additionalProperties": false
     },
@@ -18580,7 +19272,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Bonus credits included, if any."
         },
         "scheduled": {
           "type": "boolean"
@@ -18690,7 +19383,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Bonus credits included, if any."
         },
         "scheduled": {
           "type": "boolean"
@@ -18800,7 +19494,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Bonus credits included, if any."
         },
         "scheduled": {
           "type": "boolean"
@@ -18983,7 +19678,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Bonus credits included, if any."
         },
         "scheduled": {
           "type": "boolean"
@@ -19054,10 +19750,14 @@
                   "null"
                 ]
               },
-              "amount_cents": {
+              "amount": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
               },
               "status": {
                 "type": "string",
@@ -19072,7 +19772,8 @@
             },
             "required": [
               "number",
-              "amount_cents",
+              "amount",
+              "currency",
               "status"
             ],
             "additionalProperties": true
@@ -19149,10 +19850,14 @@
                   "null"
                 ]
               },
-              "amount_cents": {
+              "amount": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
               },
               "status": {
                 "type": "string",
@@ -19167,7 +19872,8 @@
             },
             "required": [
               "number",
-              "amount_cents",
+              "amount",
+              "currency",
               "status"
             ],
             "additionalProperties": true
@@ -19234,10 +19940,14 @@
                   "null"
                 ]
               },
-              "amount_cents": {
+              "amount": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "currency": {
+                "type": "string",
+                "pattern": "^[A-Z]{3}$"
               },
               "status": {
                 "type": "string",
@@ -19252,7 +19962,8 @@
             },
             "required": [
               "number",
-              "amount_cents",
+              "amount",
+              "currency",
               "status"
             ],
             "additionalProperties": true
@@ -19720,6 +20431,7 @@
       "properties": {
         "filter": {
           "default": "all",
+          "description": "all (the default) lists every notification; unread lists only unread ones.",
           "type": "string",
           "enum": [
             "all",
@@ -19727,6 +20439,7 @@
           ]
         },
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         }
@@ -19758,7 +20471,8 @@
                 "anyOf": [
                   {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]{19}$"
+                    "pattern": "^[1-9][0-9]{19}$",
+                    "description": "A 20-digit ID, as a string."
                   },
                   {
                     "type": "null"
@@ -19897,7 +20611,8 @@
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^[1-9][0-9]{19}$"
+              "pattern": "^[1-9][0-9]{19}$",
+              "description": "A 20-digit ID, as a string."
             },
             {
               "type": "null"
@@ -20060,7 +20775,8 @@
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^[1-9][0-9]{19}$"
+              "pattern": "^[1-9][0-9]{19}$",
+              "description": "A 20-digit ID, as a string."
             },
             {
               "type": "null"
@@ -20195,7 +20911,8 @@
         },
         "id": {
           "type": "string",
-          "pattern": "^[1-9][0-9]{19}$"
+          "pattern": "^[1-9][0-9]{19}$",
+          "description": "A 20-digit ID, as a string."
         },
         "status": {
           "type": "string",
@@ -20241,11 +20958,13 @@
       "type": "object",
       "properties": {
         "cursor": {
+          "description": "Pass next_cursor from the previous result to get the next page.",
           "type": "string",
           "maxLength": 2048
         },
         "limit": {
           "default": 50,
+          "description": "How many to return, from 1 to 100. The default is 50.",
           "type": "integer",
           "minimum": 1,
           "maximum": 100
@@ -20272,7 +20991,8 @@
               },
               "id": {
                 "type": "string",
-                "pattern": "^[1-9][0-9]{19}$"
+                "pattern": "^[1-9][0-9]{19}$",
+                "description": "A 20-digit ID, as a string."
               },
               "status": {
                 "type": "string",

@@ -104,6 +104,9 @@ module AbuseZero
     def evaluation_filters(input = {}, path: {}, idempotency_key: nil)
       call_operation('evaluations.filters', input, path, idempotency_key)
     end
+    def skipped_evaluations(input = {}, path: {}, idempotency_key: nil)
+      call_operation('skipped-evaluations.list', input, path, idempotency_key)
+    end
     def get_evaluation(input = {}, path: {}, idempotency_key: nil)
       call_operation('evaluations.get', input, path, idempotency_key)
     end
@@ -365,6 +368,12 @@ module AbuseZero
     def daily_usage(input = {}, path: {}, idempotency_key: nil)
       call_operation('billing.daily_usage', input, path, idempotency_key)
     end
+    def get_referral_link(input = {}, path: {}, idempotency_key: nil)
+      call_operation('billing.referral_link', input, path, idempotency_key)
+    end
+    def list_referrals(input = {}, path: {}, idempotency_key: nil)
+      call_operation('billing.referrals', input, path, idempotency_key)
+    end
     def enterprise_plans(input = {}, path: {}, idempotency_key: nil)
       call_operation('billing.enterprise_plans', input, path, idempotency_key)
     end
@@ -392,14 +401,14 @@ module AbuseZero
     def quote_plan_change(input = {}, path: {}, idempotency_key: nil)
       call_operation('billing.quotes.create', input, path, idempotency_key)
     end
-    def set_low_credit_alert(input = {}, path: {}, idempotency_key: nil)
-      call_operation('billing.low_credit_alert.update', input, path, idempotency_key)
-    end
     def choose_what_stays_active(input = {}, path: {}, idempotency_key: nil)
       call_operation('billing.over_limit.choose', input, path, idempotency_key)
     end
     def set_auto_reload(input = {}, path: {}, idempotency_key: nil)
       call_operation('billing.auto_reload.update', input, path, idempotency_key)
+    end
+    def change_currency(input = {}, path: {}, idempotency_key: nil)
+      call_operation('billing.currency.change', input, path, idempotency_key)
     end
     def buy_credits(input = {}, path: {}, idempotency_key: nil)
       call_operation('billing.credits.buy', input, path, idempotency_key)

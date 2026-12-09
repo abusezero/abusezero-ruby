@@ -11,7 +11,7 @@ gem install abusezero
 With Bundler, add it to your Gemfile:
 
 ```ruby
-gem 'abusezero', '~> 0.1'
+gem 'abusezero', '~> 0.2'
 ```
 
 Supported runtimes: Ruby 3.3, 3.4 and 4.0. The gem's RBS type signatures, in `sig/`, need RBS 3.5 or later.
@@ -72,13 +72,13 @@ Verify webhook signatures over the original request bytes before reading event d
 
 ## Retries and results
 
-Set `outage` to `throw`, `allow` or `deny`. The default is `throw`. Only `evaluate` can return `source: local_outage`; `dry_run_evaluation` and every other method raise an error. Rate limits always remain errors. Skipped responses remain skips, including unknown skip reasons. Responses can gain new fields and new values. The SDK passes them through unchanged, so handle a value you don't recognize as a generic case.
+Set `outage` to `throw`, `allow` or `deny`. The default is `throw`. Only `evaluate` can return `source: local_outage`; `dry_run_evaluation` and every other method raise an error. Rate limits always remain errors. Skipped responses remain skips, including unknown skip reasons. Responses can gain new fields and new values. The SDK returns them as they arrive, so handle a value you don't recognize as a generic case. If a response lacks a field this version expects, the SDK still returns it, and that field reads as `nil`.
 
 Calls make at most three attempts. Network errors, retryable API errors and HTTP 429, 502, 503 and 504 may be retried. `Retry-After` sets the minimum wait. Every attempt uses identical serialized input and the same idempotency key. The entire call, including retry waits and any wait for its client, has one budget: 1.8 seconds for evaluation and 5 seconds for other calls. An `events` long poll adds 5 seconds to its requested wait, so give long polls a client of their own. The server's own operation deadline can be shorter.
 
 ## Methods and pagination
 
-Every public server operation has a method. Pass query fields in the input object and path fields separately in `path`. Mutation methods require an idempotency key. See `API.md` in the package for the complete method map and the [AbuseZero REST API reference](https://docs.abusezero.com/docs/api-reference).
+Every public server operation has a method. Pass query fields in the input object and path fields separately in `path`. Mutation methods require an idempotency key. See `API.md` in the package for the complete method map and the [AbuseZero REST API reference](https://docs.abusezero.com/docs/api-reference?utm_source=rubygems&utm_medium=package).
 
 List methods accept `cursor` and `limit` where documented. Process the returned `data`, then pass the returned `next_cursor` to the same method until it is null. Keep IDs and cursors as strings. Send null only when the field allows it. A field you leave out isn't sent, and the API applies its default where it has one, so `update_benefit` resets any configuration field you leave out. Send every configuration field you aren't changing.
 
@@ -104,8 +104,16 @@ client.evaluate({
 
 ## Frameworks and transport
 
-Framework adapters are documented in `examples/frameworks.md`; no framework dependency is required. For browser protection, add the versioned script from AbuseZero to your page and pass its device token to your server. Send the token unchanged as `identifiers.device_token` in the evaluation input. If your consent tool keeps the script from loading, send `unavailable:not_loaded`. The Ruby SDK is the only package to install. See [Set up browser protection](https://docs.abusezero.com/docs/guides/set-up-browser-protection).
+Framework adapters are documented in `examples/frameworks.md`; no framework dependency is required. For browser protection, add the versioned script from AbuseZero to your page and pass its device token to your server. Send the token unchanged as `identifiers.device_token` in the evaluation input. If your consent tool keeps the script from loading, send `unavailable:not_loaded`. The Ruby SDK is the only package to install. See [Set up browser protection](https://docs.abusezero.com/docs/guides/set-up-browser-protection?utm_source=rubygems&utm_medium=package).
 
 The default API origin is `https://api.abusezero.com`. Custom origins require HTTPS; HTTP is accepted only for explicit loopback testing. Built-in transports verify TLS and refuse redirects. Custom transports are responsible for equivalent behavior. Never log credentials or raw authenticated requests.
 
-See [authentication](https://docs.abusezero.com/docs/api-reference/authentication), [evaluation results](https://docs.abusezero.com/docs/api-reference/evaluations#response), [skipped evaluations](https://docs.abusezero.com/docs/api-reference/evaluations#skipped-evaluations) and [webhooks](https://docs.abusezero.com/docs/guides/receive-webhooks).
+See [authentication](https://docs.abusezero.com/docs/api-reference/authentication?utm_source=rubygems&utm_medium=package), [evaluation results](https://docs.abusezero.com/docs/api-reference/evaluations?utm_source=rubygems&utm_medium=package#response), [skipped evaluations](https://docs.abusezero.com/docs/api-reference/evaluations?utm_source=rubygems&utm_medium=package#skipped-evaluations) and [webhooks](https://docs.abusezero.com/docs/guides/receive-webhooks?utm_source=rubygems&utm_medium=package).
+
+## Upgrade to 0.2.0
+
+Billing amounts, in requests and responses, now come with a [currency](https://docs.abusezero.com/docs/api-reference/billing?utm_source=rubygems&utm_medium=package#currencies) and are in that currency's smallest unit, so `5000` is $50.00. Fields such as `amount_dollars` and `amount_cents` become `amount`, so `amount_dollars: 50` becomes `amount: 5000`. `paid_cents` becomes `amount_paid`, and `credit_pack_dollars` becomes `credit_pack_amount`. Version 0.1.0's pricing, billing and `start_onboarding` calls don't match these fields, so upgrade before using them.
+
+New methods [change the currency](https://docs.abusezero.com/docs/api-reference/billing?utm_source=rubygems&utm_medium=package#change-the-currency), [list skipped evaluations](https://docs.abusezero.com/docs/api-reference/evaluations?utm_source=rubygems&utm_medium=package#list-skipped-evaluations), and read [the referral link](https://docs.abusezero.com/docs/api-reference/billing?utm_source=rubygems&utm_medium=package#retrieve-the-referral-link) and [your referrals](https://docs.abusezero.com/docs/api-reference/billing?utm_source=rubygems&utm_medium=package#list-referrals). `API.md` names each method. [`create_webhook_endpoint`](https://docs.abusezero.com/docs/api-reference/webhook-endpoints?utm_source=rubygems&utm_medium=package#add-a-webhook-endpoint) now returns the endpoint's signing secret once, as `secret`. `set_low_credit_alert` is removed, and auto-reload no longer has a monthly limit.
+
+A response that lacks a field this version expects is now returned, with that field read as `nil`, instead of raising `INVALID_RESPONSE`. `evaluate` and `dry_run_evaluation` still raise it when an evaluation that wasn't skipped has no `allow` or `deny` result or no `risk`.

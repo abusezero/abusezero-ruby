@@ -12,7 +12,7 @@ concurrency:
   group: gem-publish
   cancel-in-progress: false
 env:
-  SOURCE_DATE_EPOCH: "1794484800"
+  SOURCE_DATE_EPOCH: "1796817600"
 defaults:
   run:
     shell: bash
@@ -27,10 +27,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
         with:
-          ruby-version: '3.4.12'
-          rubygems: '4.0.23'
+          ruby-version: '3.4.13'
+          rubygems: '4.1.0'
           bundler: none
       - name: Build and compare
         env:
@@ -58,10 +58,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
         with:
-          ruby-version: '3.4.12'
-          rubygems: '4.0.23'
+          ruby-version: '3.4.13'
+          rubygems: '4.1.0'
           bundler: none
       - name: Build, verify and sign
         id: sign
@@ -87,10 +87,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - uses: ruby/setup-ruby@de492cf36cbab201753d720ce4f4e336cd688c94
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
         with:
-          ruby-version: '3.4.12'
-          rubygems: '4.0.23'
+          ruby-version: '3.4.13'
+          rubygems: '4.1.0'
           bundler: none
       - name: Verify and publish
         env:

@@ -101,7 +101,9 @@ module AbuseZero
   private_class_method :unknown_variant?
 
   # Responses can gain new values for codes and enums within v1, so a response accepts an enum or fixed value it
-  # doesn't know, except an object's own object type. Requests stay strict.
+  # doesn't know, except an object's own object type. A response may also lack a field this version expects: reading
+  # it gives nil. Fields that arrive keep their types, though inside a union a field can pass through a variant that
+  # doesn't define it. Requests stay strict.
   def self.validate(value, schema, root = schema, response: false, field: nil)
     if schema['$ref']
       ref = schema['$ref'].sub(%r{\A#/}, '').split('/').reduce(root) { |v, k| v.fetch(k.gsub('~1', '/').gsub('~0', '~')) }
@@ -119,9 +121,10 @@ module AbuseZero
     raise ArgumentError if schema.key?('const') && value != schema['const'] && (!response || field == 'object') || !response && schema['enum'] && !schema['enum'].include?(value)
     if value.is_a?(Hash)
       # A request may leave out a field the API fills with its default.
-      required = Array(schema['required'])
-      required = required.reject { |k| defaulted?(schema.fetch('properties', {})[k], root) } unless response
-      raise ArgumentError if required.any? { |k| !value.key?(k) }
+      unless response
+        required = Array(schema['required']).reject { |k| defaulted?(schema.fetch('properties', {})[k], root) }
+        raise ArgumentError if required.any? { |k| !value.key?(k) }
+      end
       value.each do |k, v|
         validate(k, schema['propertyNames'], root, response: response) if schema['propertyNames']
         child = schema.fetch('properties', {}).fetch(k, schema.fetch('additionalProperties', {}))
@@ -301,6 +304,9 @@ module AbuseZero
         end
         begin
           AbuseZero.validate(data, op['response'], response: true)
+          # The response's own object type stays required, so an empty or foreign body is never read as a result.
+          shape = op['response']
+          raise ArgumentError if shape['properties'].is_a?(Hash) && shape['properties'].key?('object') && Array(shape['required']).include?('object') && !data.key?('object')
         rescue ArgumentError, KeyError
           raise Error.new('INVALID_RESPONSE', 'AbuseZero returned an unreadable response.', status: 502, retryable: true)
         end
