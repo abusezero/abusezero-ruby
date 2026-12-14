@@ -11,7 +11,7 @@ gem install abusezero
 With Bundler, add it to your Gemfile:
 
 ```ruby
-gem 'abusezero', '~> 0.2'
+gem 'abusezero', '~> 0.3'
 ```
 
 Supported runtimes: Ruby 3.3, 3.4 and 4.0. The gem's RBS type signatures, in `sig/`, need RBS 3.5 or later.
@@ -64,6 +64,8 @@ event = AbuseZero.verify_webhook(payload: raw_body, headers: headers,
 
 Catch `AbuseZero::Error`. Its fields are `code`, `status`, `request_id`, `retryable` and `docs_url`. `status` is `0` when no response arrived. Catch `AbuseZero::WebhookVerificationError` for invalid webhook signatures. If setup, helper or path input can't be used, such as a malformed URL, phone number or ID, the SDK raises `ArgumentError`. Other input that doesn't match the API raises `AbuseZero::Error` with `INVALID_REQUEST`.
 
+A client prints as `#<AbuseZero::Client>`, and dumping one with `Marshal` or `YAML` raises `TypeError`, so a key or access token can't leave through a log or a saved object.
+
 For tests or proxies, pass a `transport:` callable receiving method, URL, headers, body bytes and remaining seconds. Return a response with `code`, `body` and header lookup through `[]`. The callable must respect the remaining budget and verify TLS.
 
 Methods with the `operations:management` scope need an OAuth access token; an API key alone can't run them. They include creating, rolling and revoking API keys and machine clients, changing members and invitations, buying credits, changing the plan, paying invoices, managing payment methods, changing data retention and reading webhook signing secrets. `API.md` lists each method's scope. Reads such as listing API keys, members and invoices, and settings such as billing details, work with an API key that has their scope. The selected workspace and the approving member's permissions still apply. Public clients send no credentials.
@@ -104,11 +106,21 @@ client.evaluate({
 
 ## Frameworks and transport
 
-Framework adapters are documented in `examples/frameworks.md`; no framework dependency is required. For browser protection, add the versioned script from AbuseZero to your page and pass its device token to your server. Send the token unchanged as `identifiers.device_token` in the evaluation input. If your consent tool keeps the script from loading, send `unavailable:not_loaded`. The Ruby SDK is the only package to install. See [Set up browser protection](https://docs.abusezero.com/docs/guides/set-up-browser-protection?utm_source=rubygems&utm_medium=package).
+Framework adapters are documented in `examples/frameworks.md`; no framework dependency is required. For browser protection, add the versioned script from AbuseZero to your page and pass its device token to your server. Send the token unchanged as `identifiers.device_token` in the evaluation input. If the script doesn't load on the page, send `unavailable:not_loaded`. The Ruby SDK is the only package to install. See [Set up browser protection](https://docs.abusezero.com/docs/guides/set-up-browser-protection?utm_source=rubygems&utm_medium=package).
 
 The default API origin is `https://api.abusezero.com`. Custom origins require HTTPS; HTTP is accepted only for explicit loopback testing. Built-in transports verify TLS and refuse redirects. Custom transports are responsible for equivalent behavior. Never log credentials or raw authenticated requests.
 
 See [authentication](https://docs.abusezero.com/docs/api-reference/authentication?utm_source=rubygems&utm_medium=package), [evaluation results](https://docs.abusezero.com/docs/api-reference/evaluations?utm_source=rubygems&utm_medium=package#response), [skipped evaluations](https://docs.abusezero.com/docs/api-reference/evaluations?utm_source=rubygems&utm_medium=package#skipped-evaluations) and [webhooks](https://docs.abusezero.com/docs/guides/receive-webhooks?utm_source=rubygems&utm_medium=package).
+
+## Upgrade to 0.3.0
+
+`set_auto_reload` takes `usage_percent`, `75`, `80` or `90`, in place of `threshold`. Left out, it's `75` when you turn auto-reload on. `usage` and `set_auto_reload` return `usage_percent` in place of `threshold`. See [auto-reload](https://docs.abusezero.com/docs/api-reference/billing?utm_source=rubygems&utm_medium=package#set-up-or-change-auto-reload).
+
+Clients print as `#<AbuseZero::Client>` or `#<AbuseZero::PublicClient>`, and dumping one with `Marshal` or `YAML` raises `TypeError`. Create a new client instead of saving one.
+
+An evaluation's `inputs` can now say `expired`. `price_quote`, `start_onboarding` and `onboarding_status` return `agent_setup_bonus_credits`, credit history has the `agent_setup_bonus` activity, and `preview_enterprise_plan_code` returns the plan's `ends_at`.
+
+A response that leaves out its `object` is now returned too, with `object` read as `nil`.
 
 ## Upgrade to 0.2.0
 

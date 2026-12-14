@@ -420,6 +420,11 @@
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
         },
+        "agent_setup_bonus_credits": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
         "breakdown": {
           "type": "object",
           "properties": {
@@ -501,6 +506,7 @@
         "credits",
         "bonus_credits",
         "total_credits",
+        "agent_setup_bonus_credits",
         "breakdown"
       ],
       "additionalProperties": true
@@ -2628,6 +2634,11 @@
           "type": "integer",
           "minimum": -9007199254740991,
           "maximum": 9007199254740991
+        },
+        "agent_setup_bonus_credits": {
+          "type": "integer",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
         }
       },
       "required": [
@@ -2641,7 +2652,8 @@
         "interval",
         "currency",
         "credit_pack_amount",
-        "amount"
+        "amount",
+        "agent_setup_bonus_credits"
       ],
       "additionalProperties": true
     }
@@ -2682,8 +2694,7 @@
         }
       },
       "required": [
-        "secret",
-        "wait"
+        "secret"
       ],
       "additionalProperties": false
     },
@@ -2715,6 +2726,18 @@
           "type": [
             "string",
             "null"
+          ]
+        },
+        "agent_setup_bonus_credits": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "sign_in": {
@@ -2751,6 +2774,7 @@
         "status",
         "expires_at",
         "workspace",
+        "agent_setup_bonus_credits",
         "sign_in"
       ],
       "additionalProperties": true
@@ -3240,8 +3264,7 @@
       },
       "required": [
         "name",
-        "type",
-        "expires_in_days"
+        "type"
       ],
       "additionalProperties": false
     },
@@ -5383,7 +5406,7 @@
         "name": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 64
+          "maxLength": 80
         },
         "website": {
           "description": "An https address, or null to clear it.",
@@ -6441,7 +6464,7 @@
               "maxLength": 128
             },
             "device_token": {
-              "description": "The value the browser script returned: a browser data token, or a reason such as unavailable:consent_declined when there is none. Send unavailable:not_loaded when your consent tool kept the script from loading.",
+              "description": "The value the browser script returned: a browser data token, or a reason such as unavailable:consent_declined when there is none. Send unavailable:not_loaded when the script didn't load on the page.",
               "type": "string",
               "maxLength": 4096
             },
@@ -7120,49 +7143,56 @@
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             },
             "ip": {
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             },
             "user_id": {
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             },
             "phone": {
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             },
             "payment": {
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             },
             "device": {
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             },
             "browser": {
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             }
           },
@@ -7538,49 +7568,56 @@
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             },
             "ip": {
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             },
             "user_id": {
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             },
             "phone": {
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             },
             "payment": {
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             },
             "device": {
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             },
             "browser": {
               "type": "string",
               "enum": [
                 "received",
-                "missing"
+                "missing",
+                "expired"
               ]
             }
           },
@@ -8016,7 +8053,7 @@
               "maxLength": 128
             },
             "device_token": {
-              "description": "The value the browser script returned: a browser data token, or a reason such as unavailable:consent_declined when there is none. Send unavailable:not_loaded when your consent tool kept the script from loading.",
+              "description": "The value the browser script returned: a browser data token, or a reason such as unavailable:consent_declined when there is none. Send unavailable:not_loaded when the script didn't load on the page.",
               "type": "string",
               "maxLength": 4096
             },
@@ -8258,49 +8295,56 @@
                   "type": "string",
                   "enum": [
                     "received",
-                    "missing"
+                    "missing",
+                    "expired"
                   ]
                 },
                 "ip": {
                   "type": "string",
                   "enum": [
                     "received",
-                    "missing"
+                    "missing",
+                    "expired"
                   ]
                 },
                 "user_id": {
                   "type": "string",
                   "enum": [
                     "received",
-                    "missing"
+                    "missing",
+                    "expired"
                   ]
                 },
                 "phone": {
                   "type": "string",
                   "enum": [
                     "received",
-                    "missing"
+                    "missing",
+                    "expired"
                   ]
                 },
                 "payment": {
                   "type": "string",
                   "enum": [
                     "received",
-                    "missing"
+                    "missing",
+                    "expired"
                   ]
                 },
                 "device": {
                   "type": "string",
                   "enum": [
                     "received",
-                    "missing"
+                    "missing",
+                    "expired"
                   ]
                 },
                 "browser": {
                   "type": "string",
                   "enum": [
                     "received",
-                    "missing"
+                    "missing",
+                    "expired"
                   ]
                 }
               },
@@ -8818,13 +8862,6 @@
               "description": "What one claim is worth to you, for reporting only."
             }
           },
-          "required": [
-            "automation",
-            "outcome_tracking",
-            "missing_outcome_behavior",
-            "eligibility",
-            "value"
-          ],
           "additionalProperties": false
         },
         "policy_key": {
@@ -10247,9 +10284,7 @@
       "required": [
         "kind",
         "type",
-        "benefit_ids",
-        "reason",
-        "expires_at"
+        "reason"
       ],
       "additionalProperties": false
     },
@@ -11869,10 +11904,6 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "days",
-        "include_evidence"
-      ],
       "additionalProperties": false
     },
     "response": {
@@ -12002,8 +12033,7 @@
         }
       },
       "required": [
-        "password",
-        "encryption"
+        "password"
       ],
       "additionalProperties": false
     },
@@ -15298,9 +15328,7 @@
       },
       "required": [
         "url",
-        "events",
-        "benefit_ids",
-        "denied_only"
+        "events"
       ],
       "additionalProperties": false
     },
@@ -16405,9 +16433,7 @@
           ]
         }
       },
-      "required": [
-        "target"
-      ],
+      "required": [],
       "additionalProperties": false
     },
     "response": {
@@ -16961,17 +16987,21 @@
             "enabled": {
               "type": "boolean"
             },
-            "threshold": {
+            "usage_percent": {
               "anyOf": [
                 {
                   "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
+                  "enum": [
+                    75,
+                    80,
+                    90
+                  ]
                 },
                 {
                   "type": "null"
                 }
-              ]
+              ],
+              "description": "Reloads each time this percentage of the credits the workspace had after credits were last added is used."
             },
             "amount": {
               "anyOf": [
@@ -17012,7 +17042,7 @@
           },
           "required": [
             "enabled",
-            "threshold",
+            "usage_percent",
             "amount",
             "currency",
             "credits_per_reload"
@@ -17067,7 +17097,8 @@
             "refund",
             "dispute",
             "adjustment",
-            "bonus"
+            "bonus",
+            "agent_setup_bonus"
           ]
         },
         "direction": {
@@ -17157,7 +17188,8 @@
                   "refund",
                   "dispute",
                   "adjustment",
-                  "bonus"
+                  "bonus",
+                  "agent_setup_bonus"
                 ]
               },
               "sources": {
@@ -17171,6 +17203,7 @@
                     "purchased",
                     "bonus",
                     "survey",
+                    "agent_setup_bonus",
                     "referral",
                     "converted",
                     "adjustment",
@@ -17843,6 +17876,12 @@
                   "type": "null"
                 }
               ]
+            },
+            "ends_at": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
@@ -17859,7 +17898,8 @@
             "burst",
             "concurrency",
             "retention_days",
-            "duration_months"
+            "duration_months",
+            "ends_at"
           ],
           "additionalProperties": true
         }
@@ -18758,8 +18798,7 @@
         }
       },
       "required": [
-        "plan",
-        "interval"
+        "plan"
       ],
       "additionalProperties": false
     },
@@ -19027,18 +19066,21 @@
         "enabled": {
           "type": "boolean"
         },
-        "threshold": {
+        "usage_percent": {
+          "description": "Reload each time this percentage of the credits the workspace had after credits were last added is used: 75, 80 or 90. Left out, it's 75 when you turn auto-reload on, and stays as saved while it's on.",
           "anyOf": [
             {
               "type": "integer",
-              "minimum": 1,
-              "maximum": 1000000000
+              "enum": [
+                75,
+                80,
+                90
+              ]
             },
             {
               "type": "null"
             }
-          ],
-          "description": "Reload when available credits fall below this many. Required when enabled is true."
+          ]
         },
         "amount": {
           "anyOf": [
@@ -19061,7 +19103,6 @@
       },
       "required": [
         "enabled",
-        "threshold",
         "amount"
       ],
       "additionalProperties": false
@@ -19077,17 +19118,21 @@
         "enabled": {
           "type": "boolean"
         },
-        "threshold": {
+        "usage_percent": {
           "anyOf": [
             {
               "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
+              "enum": [
+                75,
+                80,
+                90
+              ]
             },
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Reloads each time this percentage of the credits the workspace had after credits were last added is used."
         },
         "amount": {
           "anyOf": [
@@ -19129,7 +19174,7 @@
       "required": [
         "object",
         "enabled",
-        "threshold",
+        "usage_percent",
         "amount",
         "currency",
         "credits_per_reload"

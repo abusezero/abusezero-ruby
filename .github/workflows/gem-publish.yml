@@ -12,7 +12,7 @@ concurrency:
   group: gem-publish
   cancel-in-progress: false
 env:
-  SOURCE_DATE_EPOCH: "1796817600"
+  SOURCE_DATE_EPOCH: "1797249600"
 defaults:
   run:
     shell: bash

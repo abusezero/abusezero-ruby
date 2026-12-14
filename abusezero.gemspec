@@ -1,6 +1,6 @@
 Gem::Specification.new do |s|
   s.name = 'abusezero'
-  s.version = '0.2.0'
+  s.version = '0.3.0'
   s.summary = 'The official AbuseZero Ruby SDK: abuse prevention API for SaaS.'
   s.authors = ['AbuseZero']
   s.homepage = 'https://abusezero.com/?utm_source=rubygems&utm_medium=package'

@@ -88,31 +88,62 @@ module AbuseZero
   end
   private_class_method :defaulted?
 
-  # A new kind of object within v1, such as a new lookup match kind: every variant fixes the same discriminator, the
-  # value carries one none of them knows, and it keeps the shared object type. It passes through unchanged.
-  def self.unknown_variant?(value, variants)
-    return false unless value.is_a?(Hash) && variants.all? { |v| v['type'] == 'object' && v['properties'].is_a?(Hash) }
-    fixed = ->(v) { v['properties'].select { |k, p| k != 'object' && p.is_a?(Hash) && p.key?('const') }.keys }
-    keys = variants.map(&fixed).reduce(:&)
-    types = variants.map { |v| v['properties'].dig('object', 'const') }.uniq
-    keys.any? { |k| value[k].is_a?(String) && variants.none? { |v| v['properties'][k]['const'] == value[k] } } &&
-      (types == [nil] || types.size == 1 && value['object'] == types.first)
+  def self.resolve(schema, root)
+    schema = schema['$ref'].sub(%r{\A#/}, '').split('/').reduce(root) { |v, k| v.fetch(k.gsub('~1', '/').gsub('~0', '~')) } while schema.is_a?(Hash) && schema['$ref']
+    schema
   end
-  private_class_method :unknown_variant?
+  private_class_method :resolve
 
-  # Responses can gain new values for codes and enums within v1, so a response accepts an enum or fixed value it
-  # doesn't know, except an object's own object type. A response may also lack a field this version expects: reading
-  # it gives nil. Fields that arrive keep their types, though inside a union a field can pass through a variant that
-  # doesn't define it. Requests stay strict.
+  # Each variant's fixed values, and the fields every variant of a union fixes, such as an object's type and a lookup
+  # match's kind. A union whose variants aren't all objects with fields has none.
+  def self.selectors(variants, root)
+    fixed = variants.map do |v|
+      v = resolve(v, root)
+      next nil unless v.is_a?(Hash) && v['properties'].is_a?(Hash)
+      v['properties'].each_with_object({}) { |(k, p), out| p = resolve(p, root); out[k] = p['const'] if p.is_a?(Hash) && p.key?('const') }
+    end
+    return [[], []] if fixed.empty? || fixed.include?(nil)
+    [fixed, fixed.map(&:keys).reduce(:&)]
+  end
+  private_class_method :selectors
+
+  # The variants whose fixed selector values match the ones the value carries. A missing selector rules nothing out.
+  def self.candidates(value, fixed, keys)
+    fixed.each_index.select { |i| keys.all? { |k| !value.key?(k) || value[k] == fixed[i][k] } }
+  end
+  private_class_method :candidates
+
+  # An object no variant of a union can check, returned as it arrived: a new kind, where a field every variant fixes
+  # carries a value none of them knows, or one whose missing selectors leave more than one variant. An object type that
+  # arrives must still be one the variants fix.
+  def self.unidentified?(value, variants, root)
+    fixed, keys = selectors(variants, root)
+    return false unless value.is_a?(Hash) && !keys.empty?
+    return false if keys.include?('object') && value.key?('object') && fixed.none? { |f| f['object'] == value['object'] }
+    return true if (keys - ['object']).any? { |k| value[k].is_a?(String) && fixed.none? { |f| f[k] == value[k] } }
+    keys.any? { |k| !value.key?(k) } && candidates(value, fixed, keys).size > 1
+  end
+  private_class_method :unidentified?
+
+  # Responses can gain new fields and new values for codes, enums and fixed fields within v1, so a response accepts a
+  # value it doesn't know, except an object type that isn't the object's own. A response may also lack a field this
+  # version expects, its object type included: reading it gives nil. Fields that arrive keep their types, patterns and
+  # ranges. A union's variants are told apart by the fields every variant fixes, such as a lookup match's kind, so a known
+  # kind keeps its fields' types; an object no variant can check is returned as it arrived. Requests stay
+  # strict.
   def self.validate(value, schema, root = schema, response: false, field: nil)
     if schema['$ref']
-      ref = schema['$ref'].sub(%r{\A#/}, '').split('/').reduce(root) { |v, k| v.fetch(k.gsub('~1', '/').gsub('~0', '~')) }
-      return validate(value, ref, root, response: response, field: field)
+      return validate(value, resolve(schema, root), root, response: response, field: field)
     end
     variants = schema['anyOf'] || schema['oneOf']
     if variants
-      count = variants.count { |v| validate(value, v, root, response: response, field: field) rescue false }
-      return true if count.zero? && response && unknown_variant?(value, variants)
+      fixed, keys = response && value.is_a?(Hash) ? selectors(variants, root) : [[], []]
+      allowed = keys.empty? ? variants.each_index.to_a : candidates(value, fixed, keys)
+      count = variants.each_with_index.count do |v, i|
+        next false unless allowed.include?(i)
+        validate(value, v, root, response: response, field: field) rescue false
+      end
+      return true if count.zero? && response && unidentified?(value, variants, root)
       raise ArgumentError, 'The value does not match the request schema.' if count.zero? || schema['oneOf'] && !response && count != 1
     end
     types = Array(schema['type'])
@@ -128,6 +159,7 @@ module AbuseZero
       value.each do |k, v|
         validate(k, schema['propertyNames'], root, response: response) if schema['propertyNames']
         child = schema.fetch('properties', {}).fetch(k, schema.fetch('additionalProperties', {}))
+        next if child == false && response
         raise ArgumentError if child == false
         validate(v, child, root, response: response, field: k) if child.is_a?(Hash)
       end
@@ -169,8 +201,17 @@ module AbuseZero
       @http.max_retries = 0
       @http.keep_alive_timeout = 50
     end
+    SERIALIZE = "AbuseZero clients can't be saved with Marshal or YAML. Create a new client instead."
+    # A client prints without its credential, and dumping it is refused, so a key or access token can't leave through a log or a saved object.
     def inspect
       "#<#{self.class}>"
+    end
+    alias to_s inspect
+    def marshal_dump
+      raise TypeError, SERIALIZE
+    end
+    def encode_with(_coder)
+      raise TypeError, SERIALIZE
     end
     def close
       @mutex.synchronize { @http.finish if @http.started? }
@@ -304,9 +345,6 @@ module AbuseZero
         end
         begin
           AbuseZero.validate(data, op['response'], response: true)
-          # The response's own object type stays required, so an empty or foreign body is never read as a result.
-          shape = op['response']
-          raise ArgumentError if shape['properties'].is_a?(Hash) && shape['properties'].key?('object') && Array(shape['required']).include?('object') && !data.key?('object')
         rescue ArgumentError, KeyError
           raise Error.new('INVALID_RESPONSE', 'AbuseZero returned an unreadable response.', status: 502, retryable: true)
         end
